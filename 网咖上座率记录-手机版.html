@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>网咖上座率记录</title>
+    <script src="https://cdn.jsdelivr.net/npm/leancloud-storage@4.15.2/dist/av-min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 10px;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        .header h1 {
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+        .header p {
+            opacity: 0.9;
+            font-size: 14px;
+        }
+        .main-content {
+            padding: 16px;
+        }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            overflow-x: auto;
+        }
+        .tab {
+            padding: 10px 16px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-section {
+            margin-bottom: 16px;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 10px;
+        }
+        .form-section h3 {
+            color: #333;
+            margin-bottom: 12px;
+            font-size: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #667eea;
+        }
+        .form-group {
+            margin-bottom: 12px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+            color: #555;
+            font-size: 14px;
+        }
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.2s;
+            background: white;
+        }
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        .btn {
+            padding: 14px 28px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .btn-primary:active {
+            transform: scale(0.98);
+        }
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+        .btn-small {
+            padding: 8px 16px;
+            font-size: 14px;
+            width: auto;
+            margin: 0 3px;
+            display: inline-block;
+        }
+        .record-card {
+            background: white;
+            border-radius: 10px;
+            padding: 14px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        .record-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #eee;
+        }
+        .record-card-name {
+            font-weight: 600;
+            font-size: 16px;
+            color: #333;
+        }
+        .record-card-date {
+            font-size: 12px;
+            color: #999;
+        }
+        .record-card-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 14px;
+        }
+        .record-card-details span {
+            color: #666;
+        }
+        .record-card-details strong {
+            color: #333;
+        }
+        .record-card-occupancy {
+            font-size: 20px;
+            font-weight: 600;
+            color: #667eea;
+            text-align: center;
+            padding: 8px;
+            margin-top: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        .cafe-summary {
+            background: #e8f4fd;
+            border-left: 4px solid #28a745;
+            padding: 14px;
+            margin: 16px 0;
+            border-radius: 10px;
+        }
+        .cafe-summary h3 {
+            margin-bottom: 12px;
+            color: #155724;
+            font-size: 16px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+        }
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        .stat-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #28a745;
+        }
+        .sync-status {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            z-index: 1000;
+            display: none;
+        }
+        .sync-status.syncing {
+            display: block;
+            background: #ffc107;
+            color: #333;
+        }
+        .sync-status.success {
+            display: block;
+            background: #28a745;
+            color: white;
+        }
+        .sync-status.error {
+            display: block;
+            background: #dc3545;
+            color: white;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+        }
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+        .preset-info {
+            background: #d1ecf1;
+            border: 1px solid #bee5eb;
+            border-radius: 10px;
+            padding: 12px;
+            margin: 10px 0;
+        }
+        .preset-info h4 {
+            color: #0c5460;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+            font-size: 13px;
+        }
+        .info-label {
+            color: #666;
+        }
+        .info-value {
+            font-weight: 600;
+            color: #0c5460;
+        }
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 0;
+                margin: 0;
+                min-height: 100vh;
+            }
+            .tabs {
+                font-size: 13px;
+            }
+            .tab {
+                padding: 8px 12px;
+            }
+            .record-card-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="sync-status" id="syncStatus">同步中...</div>
+
+    <div class="container">
+        <div class="header">
+            <h1>网咖上座率记录</h1>
+            <p>多人协作 · 实时同步</p>
+        </div>
+        <div class="main-content">
+            <div class="tabs">
+                <button class="tab active" onclick="showTab('add')">添加</button>
+                <button class="tab" onclick="showTab('view')">记录</button>
+                <button class="tab" onclick="showTab('summary')">汇总</button>
+                <button class="tab" onclick="showTab('presets')">预设</button>
+            </div>
+
+            <!-- 配置 -->
+            <div class="form-section" style="background: #fff3cd; border: 1px solid #ffc107;">
+                <h3>📱 云同步配置</h3>
+                <div class="form-group">
+                    <label>App ID</label>
+                    <input type="text" id="appId" placeholder="请输入LeanCloud App ID">
+                </div>
+                <div class="form-group">
+                    <label>App Key</label>
+                    <input type="text" id="appKey" placeholder="请输入LeanCloud App Key">
+                </div>
+                <button type="button" class="btn btn-primary" onclick="initCloud()">连接云端</button>
+                <p style="font-size: 12px; color: #666; margin-top: 8px;">
+                    💡 首次使用请先在 <a href="https://console.leancloud.cn/" target="_blank" style="color: #667eea;">LeanCloud控制台</a> 创建应用
+                </p>
+            </div>
+
+            <!-- 添加记录 -->
+            <div id="add-tab" class="tab-content active">
+                <div class="form-section">
+                    <h3>选择预设</h3>
+                    <div class="form-group">
+                        <label>预设网吧</label>
+                        <select id="presetSelect" onchange="loadPreset()">
+                            <option value="">-- 手动输入 --</option>
+                        </select>
+                    </div>
+                    <div id="presetInfo" style="display: none;"></div>
+                </div>
+
+                <div class="form-section">
+                    <h3>基本信息</h3>
+                    <div class="form-group">
+                        <label>网吧名称</label>
+                        <input type="text" id="name" placeholder="例如：星际网咖" required>
+                    </div>
+                    <div class="form-group">
+                        <label>考察日期</label>
+                        <input type="date" id="visitDate" required>
+                    </div>
+                </div>
+
+                <div class="form-section">
+                    <h3>时段记录</h3>
+                    <div class="form-group">
+                        <label>时段</label>
+                        <select id="period">
+                            <option value="morning">早上（6:00-12:00）</option>
+                            <option value="afternoon">下午（12:00-18:00）</option>
+                            <option value="evening">晚上（18:00-24:00）</option>
+                            <option value="night">凌晨（0:00-6:00）</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>上座人数</label>
+                        <input type="number" id="occupancyCount" placeholder="该时段上座人数" required>
+                    </div>
+                    <div class="form-group">
+                        <label>电脑总数</label>
+                        <input type="number" id="computers" placeholder="例如：80" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>备注（可选）</label>
+                    <input type="text" id="note" placeholder="例如：周末、工作日">
+                </div>
+
+                <button type="button" class="btn btn-primary" onclick="addRecord()">添加记录</button>
+                <button type="button" class="btn btn-secondary" onclick="clearForm()">清空</button>
+            </div>
+
+            <!-- 查看记录 -->
+            <div id="view-tab" class="tab-content">
+                <div id="recordsLoading" class="loading">加载中...</div>
+                <div id="recordsEmpty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">📝</div>
+                    <p>暂无记录，快去添加吧！</p>
+                </div>
+                <div id="recordsList"></div>
+            </div>
+
+            <!-- 汇总分析 -->
+            <div id="summary-tab" class="tab-content">
+                <div id="summaryContent">
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>至少需要2条记录才能汇总分析</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 预设管理 -->
+            <div id="presets-tab" class="tab-content">
+                <div class="form-section">
+                    <h3>添加预设</h3>
+                    <div class="form-group">
+                        <label>网吧名称</label>
+                        <input type="text" id="presetName" placeholder="例如：星际网咖">
+                    </div>
+                    <div class="form-group">
+                        <label>电脑总数</label>
+                        <input type="number" id="presetComputers" placeholder="80">
+                    </div>
+                    <button type="button" class="btn btn-primary" onclick="savePreset()">保存预设</button>
+                    <button type="button" class="btn btn-secondary" onclick="clearPresetForm()">清空</button>
+                </div>
+
+                <div class="form-section">
+                    <h3>已保存预设</h3>
+                    <div id="presetsLoading" class="loading">加载中...</div>
+                    <div id="presetsEmpty" class="empty-state" style="display: none;">
+                        <p>暂无预设</p>
+                    </div>
+                    <div id="presetsList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 初始化 LeanCloud
+        const APP_ID = '';
+        const APP_KEY = '';
+        let AV;
+        let cloudInitialized = false;
+
+        // 本地数据存储
+        let records = JSON.parse(localStorage.getItem('occupancyRecords')) || [];
+        let presets = JSON.parse(localStorage.getItem('cafePresets')) || [];
+
+        // 初始化云服务
+        function initCloud() {
+            const appId = document.getElementById('appId').value.trim();
+            const appKey = document.getElementById('appKey').value.trim();
+
+            if (!appId || !appKey) {
+                alert('请输入App ID和App Key');
+                return;
+            }
+
+            try {
+                AV.init({
+                    appId: appId,
+                    appKey: appKey,
+                    serverURL: 'https://api.leancloud.cn'
+                });
+                cloudInitialized = true;
+                showSyncStatus('success', '云端连接成功！');
+
+                // 同步数据
+                syncFromCloud();
+            } catch (error) {
+                showSyncStatus('error', '连接失败，请检查配置');
+                console.error('Cloud init error:', error);
+            }
+        }
+
+        // 显示同步状态
+        function showSyncStatus(status, message) {
+            const el = document.getElementById('syncStatus');
+            el.textContent = message;
+            el.className = 'sync-status ' + status;
+
+            if (status === 'success') {
+                setTimeout(() => {
+                    el.style.display = 'none';
+                }, 2000);
+            }
+        }
+
+        // 从云端同步数据
+        async function syncFromCloud() {
+            if (!cloudInitialized) return;
+
+            showSyncStatus('syncing', '同步中...');
+
+            try {
+                // 同步记录
+                const Record = AV.Object.extend('OccupancyRecord');
+                const query = new AV.Query(Record);
+                query.limit(1000);
+                const cloudRecords = await query.find();
+
+                records = cloudRecords.map(r => ({
+                    id: r.get('recordId'),
+                    name: r.get('name'),
+                    visitDate: r.get('visitDate'),
+                    period: r.get('period'),
+                    occupancyCount: r.get('occupancyCount'),
+                    computers: r.get('computers'),
+                    occupancy: r.get('occupancy'),
+                    note: r.get('note'),
+                    createdAt: r.createdAt
+                }));
+
+                // 同步预设
+                const Preset = AV.Object.extend('CafePreset');
+                const presetQuery = new AV.Query(Preset);
+                presetQuery.limit(100);
+                const cloudPresets = await presetQuery.find();
+
+                presets = cloudPresets.map(p => ({
+                    id: p.get('presetId'),
+                    name: p.get('name'),
+                    computers: p.get('computers'),
+                    price: p.get('price') || 0,
+                    area: p.get('area') || 0,
+                    rentPerSqm: p.get('rentPerSqm') || 0
+                }));
+
+                // 保存到本地
+                localStorage.setItem('occupancyRecords', JSON.stringify(records));
+                localStorage.setItem('cafePresets', JSON.stringify(presets));
+
+                // 刷新界面
+                loadPresetOptions();
+                renderRecords();
+                renderPresets();
+                renderSummary();
+
+                showSyncStatus('success', '同步成功！');
+            } catch (error) {
+                console.error('Sync error:', error);
+                showSyncStatus('error', '同步失败');
+            }
+        }
+
+        // 上传记录到云端
+        async function uploadToCloud(record) {
+            if (!cloudInitialized) return;
+
+            try {
+                const Record = AV.Object.extend('OccupancyRecord');
+                const avRecord = new Record();
+
+                avRecord.set('recordId', record.id);
+                avRecord.set('name', record.name);
+                avRecord.set('visitDate', record.visitDate);
+                avRecord.set('period', record.period);
+                avRecord.set('occupancyCount', record.occupancyCount);
+                avRecord.set('computers', record.computers);
+                avRecord.set('occupancy', record.occupancy);
+                avRecord.set('note', record.note || '');
+
+                await avRecord.save();
+                showSyncStatus('success', '已同步到云端');
+            } catch (error) {
+                console.error('Upload error:', error);
+            }
+        }
+
+        // 上传预设到云端
+        async function uploadPresetToCloud(preset) {
+            if (!cloudInitialized) return;
+
+            try {
+                const Preset = AV.Object.extend('CafePreset');
+                const avPreset = new Preset();
+
+                avPreset.set('presetId', preset.id);
+                avPreset.set('name', preset.name);
+                avPreset.set('computers', preset.computers);
+                avPreset.set('price', preset.price || 0);
+                avPreset.set('area', preset.area || 0);
+                avPreset.set('rentPerSqm', preset.rentPerSqm || 0);
+
+                await avPreset.save();
+            } catch (error) {
+                console.error('Preset upload error:', error);
+            }
+        }
+
+        // 标签页切换
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+
+            document.getElementById(tabName + '-tab').classList.add('active');
+            event.target.classList.add('active');
+
+            if (tabName === 'view') {
+                renderRecords();
+            } else if (tabName === 'summary') {
+                renderSummary();
+            } else if (tabName === 'presets') {
+                renderPresets();
+            }
+        }
+
+        // 预设管理
+        function loadPresetOptions() {
+            const select = document.getElementById('presetSelect');
+            select.innerHTML = '<option value="">-- 手动输入 --</option>';
+            presets.forEach(preset => {
+                select.innerHTML += `<option value="${preset.id}">${preset.name}</option>`;
+            });
+        }
+
+        function loadPreset() {
+            const presetId = document.getElementById('presetSelect').value;
+            const presetInfo = document.getElementById('presetInfo');
+
+            if (!presetId) {
+                presetInfo.style.display = 'none';
+                return;
+            }
+
+            const preset = presets.find(p => p.id === parseInt(presetId));
+            if (preset) {
+                presetInfo.style.display = 'block';
+                presetInfo.innerHTML = `
+                    <div class="preset-info">
+                        <h4>已加载预设：${preset.name}</h4>
+                        <div class="info-row">
+                            <span class="info-label">电脑数：</span>
+                            <span class="info-value">${preset.computers}台</span>
+                        </div>
+                    </div>
+                `;
+                document.getElementById('name').value = preset.name;
+                document.getElementById('computers').value = preset.computers;
+            }
+        }
+
+        function savePreset() {
+            const name = document.getElementById('presetName').value.trim();
+            if (!name) {
+                alert('请输入网吧名称');
+                return;
+            }
+
+            const preset = {
+                id: Date.now(),
+                name: name,
+                computers: parseInt(document.getElementById('presetComputers').value) || 0,
+                price: 0,
+                area: 0,
+                rentPerSqm: 0
+            };
+
+            presets.push(preset);
+            localStorage.setItem('cafePresets', JSON.stringify(presets));
+            uploadPresetToCloud(preset);
+
+            clearPresetForm();
+            renderPresets();
+            loadPresetOptions();
+            alert('预设添加成功！');
+        }
+
+        function clearPresetForm() {
+            document.getElementById('presetName').value = '';
+            document.getElementById('presetComputers').value = '';
+        }
+
+        function renderPresets() {
+            const list = document.getElementById('presetsList');
+            const empty = document.getElementById('presetsEmpty');
+            const loading = document.getElementById('presetsLoading');
+
+            loading.style.display = 'none';
+
+            if (presets.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+            list.innerHTML = presets.map(preset => `
+                <div class="record-card">
+                    <div class="record-card-header">
+                        <span class="record-card-name">${preset.name}</span>
+                        <button class="btn btn-danger btn-small" onclick="deletePreset(${preset.id})">删除</button>
+                    </div>
+                    <div class="record-card-details">
+                        <span>电脑数：<strong>${preset.computers}台</strong></span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deletePreset(id) {
+            if (confirm('确定要删除这个预设吗？')) {
+                presets = presets.filter(p => p.id !== id);
+                localStorage.setItem('cafePresets', JSON.stringify(presets));
+                renderPresets();
+                loadPresetOptions();
+            }
+        }
+
+        // 记录管理
+        function addRecord() {
+            const name = document.getElementById('name').value.trim();
+            const visitDate = document.getElementById('visitDate').value;
+            const period = document.getElementById('period').value;
+            const occupancyCount = parseInt(document.getElementById('occupancyCount').value);
+            const computers = parseInt(document.getElementById('computers').value);
+            const note = document.getElementById('note').value.trim();
+
+            if (!name || !visitDate || isNaN(occupancyCount) || isNaN(computers)) {
+                alert('请填写完整的记录信息');
+                return;
+            }
+
+            const periodNames = {
+                'morning': '早上',
+                'afternoon': '下午',
+                'evening': '晚上',
+                'night': '凌晨'
+            };
+
+            const record = {
+                id: Date.now(),
+                name: name,
+                visitDate: visitDate,
+                period: periodNames[period],
+                occupancyCount: occupancyCount,
+                computers: computers,
+                occupancy: (occupancyCount / computers).toFixed(3),
+                note: note
+            };
+
+            records.push(record);
+            localStorage.setItem('occupancyRecords', JSON.stringify(records));
+            uploadToCloud(record);
+
+            clearForm();
+            alert('记录添加成功！');
+        }
+
+        function clearForm() {
+            document.getElementById('name').value = '';
+            document.getElementById('visitDate').value = '';
+            document.getElementById('occupancyCount').value = '';
+            document.getElementById('computers').value = '';
+            document.getElementById('note').value = '';
+            document.getElementById('presetSelect').value = '';
+            document.getElementById('presetInfo').style.display = 'none';
+        }
+
+        function renderRecords() {
+            const list = document.getElementById('recordsList');
+            const empty = document.getElementById('recordsEmpty');
+            const loading = document.getElementById('recordsLoading');
+
+            loading.style.display = 'none';
+
+            if (records.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                return;
+            }
+
+            empty.style.display = 'none';
+
+            // 按日期降序排列
+            const sortedRecords = [...records].sort((a, b) => new Date(b.visitDate) - new Date(a.visitDate));
+
+            list.innerHTML = sortedRecords.map(record => `
+                <div class="record-card">
+                    <div class="record-card-header">
+                        <span class="record-card-name">${record.name}</span>
+                        <span class="record-card-date">${record.visitDate}</span>
+                    </div>
+                    <div class="record-card-details">
+                        <span>时段：<strong>${record.period}</strong></span>
+                        <span>上座：<strong>${record.occupancyCount}人</strong></span>
+                        <span>电脑：<strong>${record.computers}台</strong></span>
+                    </div>
+                    <div class="record-card-occupancy">
+                        上座率 ${(parseFloat(record.occupancy) * 100).toFixed(1)}%
+                    </div>
+                    ${record.note ? `<div style="font-size: 13px; color: #999; margin-top: 8px;">备注：${record.note}</div>` : ''}
+                    <div style="text-align: right; margin-top: 10px;">
+                        <button class="btn btn-danger btn-small" onclick="deleteRecord(${record.id})">删除</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function deleteRecord(id) {
+            if (confirm('确定要删除这条记录吗？')) {
+                records = records.filter(r => r.id !== id);
+                localStorage.setItem('occupancyRecords', JSON.stringify(records));
+                renderRecords();
+                renderSummary();
+            }
+        }
+
+        function renderSummary() {
+            const content = document.getElementById('summaryContent');
+
+            if (records.length < 2) {
+                content.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📊</div>
+                        <p>至少需要2条记录才能汇总分析</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const cafeRecords = {};
+            records.forEach(record => {
+                if (!cafeRecords[record.name]) {
+                    cafeRecords[record.name] = [];
+                }
+                cafeRecords[record.name].push(record);
+            });
+
+            let html = '<h3 style="margin-bottom: 16px;">各网咖上座率汇总</h3>';
+
+            Object.keys(cafeRecords).sort().forEach(cafeName => {
+                const cafeRecordsList = cafeRecords[cafeName];
+                const avgOccupancy = calculateAverageOccupancy(cafeRecordsList);
+                const latestRecord = cafeRecordsList.sort((a, b) => new Date(b.visitDate) - new Date(a.visitDate))[0];
+
+                html += `
+                    <div class="cafe-summary">
+                        <h3>${cafeName}</h3>
+                        <div class="stat-row">
+                            <span class="stat-label">考察次数</span>
+                            <span class="stat-value">${cafeRecordsList.length}次</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">平均上座率</span>
+                            <span class="stat-value">${avgOccupancy}%</span>
+                        </div>
+                        <div class="stat-row">
+                            <span class="stat-label">最近考察</span>
+                            <span class="stat-value">${latestRecord.visitDate} ${latestRecord.period}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            content.innerHTML = html;
+        }
+
+        function calculateAverageOccupancy(records) {
+            if (records.length === 0) return 0;
+
+            let totalOccupancy = 0;
+            records.forEach(record => {
+                totalOccupancy += parseFloat(record.occupancy);
+            });
+
+            return (totalOccupancy / records.length * 100).toFixed(1);
+        }
+
+        // 页面加载
+        window.onload = function() {
+            loadPresetOptions();
+            renderRecords();
+            renderPresets();
+            renderSummary();
+
+            // 设置默认日期为今天
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('visitDate').value = today;
+        };
+    </script>
+</body>
+</html>
